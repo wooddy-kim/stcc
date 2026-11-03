@@ -335,9 +335,19 @@
 			height: 180px;
 		}
 
+		/* 좁은 폭에서 버튼 3개가 한 줄에 들어가도록 아이콘을 글자 위로 — 가로 배치면 "예약 현/황"으로 꺾인다 */
+		.actions {
+			gap: 0.5rem;
+		}
+
 		.action-btn {
-			padding: 0.625rem 1rem;
-			font-size: 0.875rem;
+			flex-direction: column;
+			justify-content: center;
+			gap: 0.25rem;
+			min-width: 0;
+			padding: 0.625rem 0.25rem;
+			font-size: 0.8125rem;
+			white-space: nowrap;
 		}
 	}
 </style>
