@@ -117,6 +117,11 @@
 		courtId={court.id}
 	/>
 
+	<!-- 검색 유입 대부분이 상세 페이지로 바로 들어온다 — 홈(시간대별 전체 현황)으로 가는 입구 -->
+	<a href={court.regionCode ? `/?region=${court.regionCode}` : '/'} class="home-cta">
+		{court.regionName ?? '수도권'} 테니스장 전체 빈 시간 한눈에 보기 →
+	</a>
+
 	<!-- 시간표는 클라이언트에서 불러와 크롤러에 안 보인다 — 핵심 정보를 SSR 텍스트로도 남긴다 -->
 	{#if slotDays.length > 0}
 		<p class="open-slots">
@@ -129,11 +134,6 @@
 	{/if}
 
 	<CourtTimetable courtId={court.id} />
-
-	<!-- 검색 유입 대부분이 상세 페이지로 바로 들어온다 — 홈(시간대별 전체 현황)으로 가는 입구 -->
-	<a href={court.regionCode ? `/?region=${court.regionCode}` : '/'} class="home-cta">
-		{court.regionName ?? '수도권'} 테니스장 전체 빈 시간 한눈에 보기 →
-	</a>
 
 	<!-- 1. 히어로 아래 (Lazy Load) -->
 	<AdSenseBanner
