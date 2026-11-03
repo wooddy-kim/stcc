@@ -130,6 +130,11 @@
 
 	<CourtTimetable courtId={court.id} />
 
+	<!-- 검색 유입 대부분이 상세 페이지로 바로 들어온다 — 홈(시간대별 전체 현황)으로 가는 입구 -->
+	<a href={court.regionCode ? `/?region=${court.regionCode}` : '/'} class="home-cta">
+		{court.regionName ?? '수도권'} 테니스장 전체 빈 시간 한눈에 보기 →
+	</a>
+
 	<!-- 1. 히어로 아래 (Lazy Load) -->
 	<AdSenseBanner
 		adSlot={AD_SLOTS.courtDetail.afterHero}
@@ -219,6 +224,19 @@
 		max-width: var(--container-max);
 		margin: 0 auto;
 		padding: var(--space-8) var(--space-4);
+	}
+
+	/* regions/[code]의 .region-cta와 같은 모양 */
+	.home-cta {
+		display: block;
+		margin: var(--space-4) 0;
+		padding: 0.75rem 1rem;
+		border-radius: var(--radius-md, 8px);
+		background: var(--color-primary-600);
+		color: #ffffff;
+		font-weight: 600;
+		text-align: center;
+		text-decoration: none;
 	}
 
 	.open-slots {
