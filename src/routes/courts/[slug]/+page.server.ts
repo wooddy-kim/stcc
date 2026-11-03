@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { db } from '$lib/server/db/client';
-import { courts, regions, tips } from '$lib/server/db/schema';
+import { courts, regions, reservations, tips } from '$lib/server/db/schema';
 import { eq, sql, desc } from 'drizzle-orm';
 import { renderMarkdown } from '$lib/server/markdown';
 
@@ -33,6 +33,7 @@ type CourtData = {
 		naverMapUrl: string | null;
 	};
 	relatedTips: RelatedTip[];
+	openSlots: { today: string[] | null; tomorrow: string[] | null };
 };
 
 const cache = new Map<string, { data: CourtData; timestamp: number }>();
@@ -105,6 +106,35 @@ export const load: PageServerLoad = async ({ params, setHeaders }) => {
 			relatedTipsFetchFailed = true;
 		}
 
+		// 오늘·내일 빈 시간 — 크롤러가 읽을 SSR 텍스트용. null = 수집 데이터 없음(문구 숨김).
+		// 보조 정보라 실패해도 페이지는 렌더한다. date·crawled_at은 naive timestamp라 SQL에서 KST로 비교한다.
+		const openSlots: { today: string[] | null; tomorrow: string[] | null } = {
+			today: null,
+			tomorrow: null
+		};
+		let openSlotsFetchFailed = false;
+		try {
+			const rows = await db.execute<{ is_today: boolean; start_time: string; status: string }>(sql`
+				select (${reservations.date}::date = (now() at time zone 'Asia/Seoul')::date) as is_today,
+					${reservations.startTime} as start_time, ${reservations.status} as status
+				from ${reservations}
+				where ${reservations.courtId} = ${court.id}
+					and ${reservations.date}::date between (now() at time zone 'Asia/Seoul')::date
+						and (now() at time zone 'Asia/Seoul')::date + 1
+					and ${reservations.crawledAt} > (now() at time zone 'UTC') - interval '24 hours'
+					and not (${reservations.date}::date = (now() at time zone 'Asia/Seoul')::date
+						and ${reservations.startTime} <= to_char(now() at time zone 'Asia/Seoul', 'HH24:MI'))
+				order by ${reservations.startTime}`);
+			for (const r of rows) {
+				const key = r.is_today ? 'today' : 'tomorrow';
+				openSlots[key] ??= [];
+				if (r.status === 'available') openSlots[key]!.push(r.start_time);
+			}
+		} catch (err) {
+			console.error('Failed to fetch open slots for court page:', err);
+			openSlotsFetchFailed = true;
+		}
+
 		const data = {
 			court: {
 				...court,
@@ -119,12 +149,13 @@ export const load: PageServerLoad = async ({ params, setHeaders }) => {
 					? `https://map.naver.com/v5/search/${encodeURIComponent(court.address)}`
 					: null
 			},
-			relatedTips
+			relatedTips,
+			openSlots
 		};
 		// 글 조회가 실패해 relatedTips가 빈 배열로 채워진 경우, 이 결과를 캐시하면
 		// CDN이 최대 1시간 동안 "글 없음" 페이지를 서빙하게 된다 — 다음 요청이 재시도하도록
 		// 캐시를 건너뛴다. 응답 헤더(s-maxage 등)는 그대로 둔다.
-		if (!relatedTipsFetchFailed) {
+		if (!relatedTipsFetchFailed && !openSlotsFetchFailed) {
 			cache.set(slug, { data, timestamp: Date.now() });
 		}
 		return data;

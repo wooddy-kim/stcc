@@ -23,6 +23,7 @@ export function courtSeo({ name, regionName, address, totalCourts }: CourtSeoInp
 		.join(', ');
 
 	return {
+		heading: place,
 		title: `${place} 예약 · 빈 코트 실시간 확인 | CourtNow`,
 		description: `${place}의 오늘 빈 시간을 실시간으로 확인하세요.${facts ? ` ${facts}.` : ''} 예약 방법·요금·주차 안내.`
 	};

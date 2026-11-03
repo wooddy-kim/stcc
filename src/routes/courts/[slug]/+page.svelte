@@ -11,7 +11,11 @@
 
 	export let data: PageData;
 
-	const { court, relatedTips } = data;
+	const { court, relatedTips, openSlots } = data;
+	const slotDays = [
+		{ label: '오늘', times: openSlots.today },
+		{ label: '내일', times: openSlots.tomorrow }
+	].filter((d) => d.times !== null);
 
 	// Breadcrumb items
 	const breadcrumbItems = [
@@ -33,7 +37,7 @@
 	}
 
 	// SEO metadata
-	const { title: pageTitle, description: pageDescription } = courtSeo(court);
+	const { heading, title: pageTitle, description: pageDescription } = courtSeo(court);
 	const canonicalUrl = `https://courtnow.info/courts/${court.slug}`;
 </script>
 
@@ -104,7 +108,7 @@
 	<Breadcrumb items={breadcrumbItems} />
 
 	<CourtHero
-		title={court.name}
+		title={heading}
 		imageUrl={court.imageUrl}
 		address={court.address}
 		totalCourts={court.totalCourts}
@@ -112,6 +116,17 @@
 		reservationUrl={court.reservationUrl}
 		courtId={court.id}
 	/>
+
+	<!-- 시간표는 클라이언트에서 불러와 크롤러에 안 보인다 — 핵심 정보를 SSR 텍스트로도 남긴다 -->
+	{#if slotDays.length > 0}
+		<p class="open-slots">
+			{#each slotDays as day, i}
+				{#if i > 0}{' · '}{/if}
+				<strong>{day.label} 빈 시간</strong>
+				{day.times?.length ? day.times.join(', ') : '없음'}
+			{/each}
+		</p>
+	{/if}
 
 	<CourtTimetable courtId={court.id} />
 
@@ -204,6 +219,12 @@
 		max-width: var(--container-max);
 		margin: 0 auto;
 		padding: var(--space-8) var(--space-4);
+	}
+
+	.open-slots {
+		margin: 0 0 var(--space-4);
+		font-size: var(--text-sm);
+		color: var(--color-gray-600);
 	}
 
 	.info-grid {

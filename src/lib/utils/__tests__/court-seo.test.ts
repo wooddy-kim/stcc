@@ -3,13 +3,14 @@ import { courtSeo, regionSeo } from '../court-seo';
 
 describe('courtSeo', () => {
 	it('시 이름과 "테니스장"을 붙인다', () => {
-		const { title } = courtSeo({
+		const { title, heading } = courtSeo({
 			name: '돌모루',
 			regionName: '화성시',
 			address: null,
 			totalCourts: null
 		});
 		expect(title).toBe('화성 돌모루 테니스장 예약 · 빈 코트 실시간 확인 | CourtNow');
+		expect(heading).toBe('화성 돌모루 테니스장');
 	});
 
 	it('이름에 이미 있으면 시 이름·"테니스장"을 중복하지 않는다', () => {
