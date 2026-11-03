@@ -12,10 +12,6 @@
 	export let data: PageData;
 
 	const { court, relatedTips, openSlots } = data;
-	const slotDays = [
-		{ label: '오늘', times: openSlots.today },
-		{ label: '내일', times: openSlots.tomorrow }
-	].filter((d) => d.times !== null);
 
 	// Breadcrumb items
 	const breadcrumbItems = [
@@ -119,21 +115,15 @@
 
 	<!-- 검색 유입 대부분이 상세 페이지로 바로 들어온다 — 홈(시간대별 전체 현황)으로 가는 입구 -->
 	<a href={court.regionCode ? `/?region=${court.regionCode}` : '/'} class="home-cta">
-		{court.regionName ?? '수도권'} 테니스장 전체 빈 시간 한눈에 보기 →
+		<span class="home-cta-text">
+			<strong>{court.regionName ?? '수도권'} 테니스장 전체 현황</strong>
+			<span>다른 코트 빈 시간도 한 화면에서 비교해 보세요</span>
+		</span>
+		<span class="home-cta-arrow" aria-hidden="true">→</span>
 	</a>
 
-	<!-- 시간표는 클라이언트에서 불러와 크롤러에 안 보인다 — 핵심 정보를 SSR 텍스트로도 남긴다 -->
-	{#if slotDays.length > 0}
-		<p class="open-slots">
-			{#each slotDays as day, i}
-				{#if i > 0}{' · '}{/if}
-				<strong>{day.label} 빈 시간</strong>
-				{day.times?.length ? day.times.join(', ') : '없음'}
-			{/each}
-		</p>
-	{/if}
-
-	<CourtTimetable courtId={court.id} />
+	<!-- initialSlots: 시간표는 클라이언트에서 불러오므로 로딩 자리에 SSR 요약을 남겨 크롤러가 읽게 한다 -->
+	<CourtTimetable courtId={court.id} initialSlots={openSlots} />
 
 	<!-- 1. 히어로 아래 (Lazy Load) -->
 	<AdSenseBanner
@@ -228,21 +218,38 @@
 
 	/* regions/[code]의 .region-cta와 같은 모양 */
 	.home-cta {
-		display: block;
-		margin: var(--space-4) 0;
-		padding: 0.75rem 1rem;
-		border-radius: var(--radius-md, 8px);
-		background: var(--color-primary-600);
-		color: #ffffff;
-		font-weight: 600;
-		text-align: center;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		margin: var(--space-4) 0 0;
+		padding: var(--space-3) var(--space-4);
+		border: 1px solid var(--color-primary-100);
+		border-radius: var(--radius-lg);
+		background: var(--color-primary-50);
+		color: var(--color-primary-800);
 		text-decoration: none;
+		transition: border-color var(--transition-base);
 	}
 
-	.open-slots {
-		margin: 0 0 var(--space-4);
+	.home-cta:hover {
+		border-color: var(--color-primary-300);
+	}
+
+	.home-cta-text {
+		display: grid;
+		gap: 2px;
 		font-size: var(--text-sm);
-		color: var(--color-gray-600);
+	}
+
+	.home-cta-text span {
+		color: var(--color-primary-700);
+	}
+
+	.home-cta-arrow {
+		flex: none;
+		font-size: var(--text-lg);
+		color: var(--color-primary-600);
 	}
 
 	.info-grid {

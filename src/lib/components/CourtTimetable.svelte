@@ -16,6 +16,15 @@
 	}
 
 	export let courtId: number;
+	/** 서버에서 미리 조회한 오늘·내일 빈 시각. 로딩 중 자리에 보여 SSR HTML(크롤러)에 남는다. null = 데이터 없음 */
+	export let initialSlots: { today: string[] | null; tomorrow: string[] | null } | null = null;
+
+	$: previewDays = initialSlots
+		? [
+				{ label: '오늘', times: initialSlots.today },
+				{ label: '내일', times: initialSlots.tomorrow }
+			].filter((d) => d.times !== null)
+		: [];
 
 	const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -78,7 +87,26 @@
 <section id="timetable" class="timetable" aria-labelledby="timetable-title">
 	<h2 id="timetable-title" class="timetable-title">날짜별 빈 시간</h2>
 
-	{#if loading}
+	{#if loading && previewDays.length > 0}
+		<ul class="day-list" aria-busy="true">
+			{#each previewDays as d (d.label)}
+				<li class="day-row" class:dim={!d.times?.length}>
+					<div class="day-head">
+						<span class="day-label">{d.label}</span>
+						<span class="day-summary">
+							{#if d.times?.length}
+								{#each d.times as t (t)}
+									<span class="slot">{Number(t.slice(0, 2))}시</span>
+								{/each}
+							{:else}
+								빈 시간 없음
+							{/if}
+						</span>
+					</div>
+				</li>
+			{/each}
+		</ul>
+	{:else if loading}
 		<p class="notice" aria-busy="true">불러오는 중…</p>
 	{:else if failed}
 		<div class="notice">
