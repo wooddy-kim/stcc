@@ -18,6 +18,17 @@
 	let scrollProgress = $state(0);
 
 	const toc = $derived<TocItem[]>(extractToc(data.tip.content));
+	const bodyParts = $derived(splitBeforeNthH2(data.tip.content, 2));
+
+	// 본문 중간 광고 자리: 두 번째 h2 앞. h2는 최상위 요소라 이 위치에서 잘라도 태그가 깨지지 않는다.
+	function splitBeforeNthH2(html: string, n: number): [string, string] {
+		let i = -1;
+		for (let k = 0; k < n; k++) {
+			i = html.indexOf('<h2', i + 1);
+			if (i === -1) return [html, ''];
+		}
+		return [html.slice(0, i), html.slice(i)];
+	}
 
 	$effect(() => {
 		if (!browser) return;
@@ -196,9 +207,22 @@
 
 				<div class="article-content-card">
 					<div class="article-body">
-						<SanitizedHtml html={data.tip.content} />
+						<SanitizedHtml html={bodyParts[0]} />
+						{#if bodyParts[1]}
+							<AdSenseBanner adSlot={AD_SLOTS.contentDetail.mid} variant="display" lazyLoad={true} minHeight="60px" />
+							<SanitizedHtml html={bodyParts[1]} />
+						{/if}
 					</div>
 				</div>
+
+				<!-- 콘텐츠 검색 유입은 글 하나만 읽고 나간다 — 본 서비스(빈 코트 현황)로 가는 입구 -->
+				<a href="/" class="court-cta">
+					<span class="court-cta-text">
+						<strong>오늘 빈 테니스 코트 찾기</strong>
+						<span>수도권 공공 테니스장 빈 시간을 한 화면에서 확인하세요</span>
+					</span>
+					<span class="court-cta-arrow" aria-hidden="true">→</span>
+				</a>
 
 				<AdSenseBanner
 					adSlot={AD_SLOTS.contentDetail.bottom}
@@ -582,6 +606,42 @@
 		margin: var(--space-10) 0;
 		border: none;
 		border-top: 1px solid var(--color-border-light);
+	}
+
+	/* courts/[slug]의 .home-cta와 같은 모양 */
+	.court-cta {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		margin: var(--space-4) 0;
+		padding: var(--space-3) var(--space-4);
+		border: 1px solid var(--color-primary-100);
+		border-radius: var(--radius-lg);
+		background: var(--color-primary-50);
+		color: var(--color-primary-800);
+		text-decoration: none;
+		transition: border-color var(--transition-base);
+	}
+
+	.court-cta:hover {
+		border-color: var(--color-primary-300);
+	}
+
+	.court-cta-text {
+		display: grid;
+		gap: 2px;
+		font-size: var(--text-sm);
+	}
+
+	.court-cta-text span {
+		color: var(--color-primary-700);
+	}
+
+	.court-cta-arrow {
+		flex: none;
+		font-size: var(--text-lg);
+		color: var(--color-primary-600);
 	}
 
 	/* ── Related posts ───────────────────────────────────── */
