@@ -1,3 +1,4 @@
+import './extra-ca';
 import { HwaseongBaseCrawler } from './hwaseong-base-crawler';
 import type { RawReservation } from '../types';
 import type { FmcsTimeSlot } from './types';
