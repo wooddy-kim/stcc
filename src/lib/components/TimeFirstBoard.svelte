@@ -58,9 +58,11 @@
 
 	const PROVINCES: Province[] = ['서울', '경기'];
 	const initial = regions.find((r) => r.code.toLowerCase() === initialRegion?.toLowerCase());
-	/** 1단: 전체/서울/경기. 2단: 그 도 안의 시·구 ('all'이면 도 전체) */
-	let province: Province | 'all' = initial ? provinceOf(initial.name) : 'all';
+	const REGION_KEY = 'courtnow:region';
+	/** 도(서울/경기) 안에서 시·구 하나 또는 'all'(도 전체). SSR은 경기로 그리고 onMount에서 기억한 지역으로 바꾼다. */
+	let province: Province = initial ? provinceOf(initial.name) : '경기';
 	let region = initial?.code ?? 'all';
+	let mounted = false;
 	let now: KstNow | null = null;
 	let date = '';
 	let hour: number = CHIP_HOURS[0];
@@ -73,23 +75,51 @@
 	$: regionNames = new Map(regions.map((r) => [r.code, regionShortName(r.name)]));
 	$: inService = courts.filter((c) => c.regionCode && regionNames.has(c.regionCode));
 	$: provinceOfCode = new Map(regions.map((r) => [r.code, provinceOf(r.name)]));
-	$: provinceCourts =
-		province === 'all'
-			? inService
-			: inService.filter((c) => provinceOfCode.get(c.regionCode as string) === province);
-	$: provinceRegions =
-		province === 'all' ? [] : regions.filter((r) => provinceOf(r.name) === province);
+	$: provinceCourts = inService.filter(
+		(c) => provinceOfCode.get(c.regionCode as string) === province
+	);
+	$: provinceRegions = regions.filter((r) => provinceOf(r.name) === province);
 	$: visibleCourts =
 		region === 'all' ? provinceCourts : provinceCourts.filter((c) => c.regionCode === region);
+	// 관심 코트는 보고 있는 지역과 상관없이 맨 위에 둔다 ("전체" 탭이 없어서)
+	$: boardCourts = [
+		...visibleCourts,
+		...inService.filter((c) => $favorites.includes(c.id) && !visibleCourts.includes(c))
+	];
 
-	function pickProvince(p: Province | 'all') {
+	function pickProvince(p: Province) {
 		province = p;
 		region = 'all';
+	}
+
+	/** 기본 지역: ?region= > 마지막으로 고른 지역 > 관심 코트가 있는 도 > 경기 */
+	function restoreRegion() {
+		if (initial) return;
+		try {
+			const saved = JSON.parse(localStorage.getItem(REGION_KEY) ?? 'null');
+			if (saved && PROVINCES.includes(saved.province)) {
+				province = saved.province;
+				region = regions.some((r) => r.code === saved.region) ? saved.region : 'all';
+				return;
+			}
+		} catch {
+			// 저장소를 못 쓰면 아래 기본값
+		}
+		const fav = inService.find((c) => $favorites.includes(c.id));
+		if (fav) province = provinceOfCode.get(fav.regionCode as string) ?? province;
+	}
+
+	$: if (mounted) {
+		try {
+			localStorage.setItem(REGION_KEY, JSON.stringify({ province, region }));
+		} catch {
+			// 저장 실패는 무시 (다음 방문에 기본값)
+		}
 	}
 	$: slots = now ? openSlots(rows, date, now) : [];
 	$: reported = new Set(rows.map((r) => r.courtId).filter((id): id is number => id != null));
 	$: table = buildTable(
-		visibleCourts,
+		boardCourts,
 		slots,
 		hour,
 		$favorites,
@@ -102,7 +132,7 @@
 	);
 	// 지역 탭 하나만 볼 때는 지역 구분 줄이 필요 없다
 	$: showRegionHeads = region === 'all';
-	$: counts = chipCounts(visibleCourts, slots);
+	$: counts = chipCounts(boardCourts, slots);
 	$: crawledAt = getMostRecentCrawlTime(rows);
 	/** 고를 수 있는 날짜: 오늘 ~ 데이터가 있는 마지막 날 */
 	$: days = now ? dateRange(now.date, lastDay ?? addDays(now.date, MAX_DAYS_AHEAD)) : [];
@@ -166,6 +196,8 @@
 	}
 
 	onMount(() => {
+		restoreRegion();
+		mounted = true;
 		resetToNow();
 		// 탭을 밤새 열어 두었다가 돌아오면 "오늘"이 어제로 남지 않게 한다.
 		const onVisible = () => {
@@ -209,24 +241,31 @@
 
 	<div class="controls">
 		<div class="region-tabs" role="group" aria-label="지역">
+			<div class="province-seg" role="group" aria-label="서울·경기">
+				{#each PROVINCES as p (p)}
+					<button type="button" aria-pressed={province === p} on:click={() => pickProvince(p)}>
+						{p}
+					</button>
+				{/each}
+			</div>
+			<span class="tab-divider" aria-hidden="true"></span>
 			<button
 				type="button"
 				class="region-tab"
-				aria-pressed={province === 'all'}
-				on:click={() => pickProvince('all')}
+				aria-pressed={region === 'all'}
+				on:click={() => (region = 'all')}
 			>
-				전체<span class="tab-count">{inService.length}</span>
+				전체<span class="tab-count">{provinceCourts.length}</span>
 			</button>
-			{#each PROVINCES as p (p)}
+			{#each provinceRegions as r (r.code)}
 				<button
 					type="button"
 					class="region-tab"
-					aria-pressed={province === p}
-					on:click={() => pickProvince(p)}
+					aria-pressed={region === r.code}
+					on:click={() => (region = r.code)}
 				>
-					{p}<span class="tab-count"
-						>{inService.filter((c) => provinceOfCode.get(c.regionCode as string) === p)
-							.length}</span
+					{regionChipName(r.name)}<span class="tab-count"
+						>{inService.filter((c) => c.regionCode === r.code).length}</span
 					>
 				</button>
 			{/each}
@@ -236,30 +275,6 @@
 				</button>
 			{/if}
 		</div>
-		{#if province !== 'all'}
-			<div class="region-tabs sub" role="group" aria-label="{province} 시·구">
-				<button
-					type="button"
-					class="region-tab"
-					aria-pressed={region === 'all'}
-					on:click={() => (region = 'all')}
-				>
-					{province} 전체
-				</button>
-				{#each provinceRegions as r (r.code)}
-					<button
-						type="button"
-						class="region-tab"
-						aria-pressed={region === r.code}
-						on:click={() => (region = r.code)}
-					>
-						{regionChipName(r.name)}<span class="tab-count"
-							>{inService.filter((c) => c.regionCode === r.code).length}</span
-						>
-					</button>
-				{/each}
-			</div>
-		{/if}
 
 		<div class="date-strip" role="group" aria-label="날짜">
 			{#each days as d (d)}
@@ -466,10 +481,46 @@
 		scrollbar-width: none;
 	}
 
-	.region-tabs.sub .region-tab {
-		min-height: 36px;
+	.region-tabs {
+		align-items: center;
+	}
+
+	/* 칩을 옆으로 넘겨도 서울/경기 전환은 늘 보이게 왼쪽에 붙인다 */
+	.province-seg {
+		position: sticky;
+		left: 0;
+		z-index: 1;
+		box-shadow: 6px 0 0 var(--color-bg-primary);
+		flex: none;
+		display: inline-flex;
+		padding: 3px;
+		border-radius: var(--radius-full);
+		background: var(--color-bg-tertiary);
+	}
+
+	.province-seg button {
+		min-height: 38px;
 		padding: 0 var(--space-3);
-		font-weight: var(--font-medium);
+		border: none;
+		border-radius: var(--radius-full);
+		background: transparent;
+		color: var(--color-text-secondary);
+		font-size: var(--text-sm);
+		font-weight: var(--font-bold);
+		cursor: pointer;
+	}
+
+	.province-seg button[aria-pressed='true'] {
+		background: var(--color-bg-primary);
+		color: var(--color-text-primary);
+		box-shadow: var(--shadow-sm);
+	}
+
+	.tab-divider {
+		flex: none;
+		width: 1px;
+		height: 24px;
+		background: var(--color-border-light);
 	}
 
 	.region-tabs::-webkit-scrollbar {
