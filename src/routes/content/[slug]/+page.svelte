@@ -141,8 +141,21 @@
 				{ '@type': 'ListItem', position: 2, name: '테니스 팁', item: 'https://courtnow.info/content' },
 				{ '@type': 'ListItem', position: 3, name: data.tip.title, item: `https://courtnow.info/content/${data.tip.slug}` }
 			]
-		}
-	])}</script>`}
+		},
+		...(data.faq.length > 0
+			? [
+					{
+						'@context': 'https://schema.org',
+						'@type': 'FAQPage',
+						mainEntity: data.faq.map((f) => ({
+							'@type': 'Question',
+							name: f.question,
+							acceptedAnswer: { '@type': 'Answer', text: f.answer }
+						}))
+					}
+				]
+			: [])
+	]).replace(/</g, '\\u003c')}</script>`}
 </svelte:head>
 
 <!-- Reading progress bar (position: fixed, outside PageWrapper is fine) -->

@@ -4,6 +4,7 @@ import { db } from '$lib/server/db/client';
 import { tips } from '$lib/server/db/schema';
 import { eq, and, desc } from 'drizzle-orm';
 import { renderMarkdown } from '$lib/server/markdown';
+import { extractFaq, type FaqItem } from '$lib/server/faq';
 
 type TipData = {
 	tip: {
@@ -17,6 +18,7 @@ type TipData = {
 		excerpt: string | null;
 		readingTime: number | null;
 	};
+	faq: FaqItem[];
 	relatedPosts: Array<{
 		title: string;
 		slug: string;
@@ -78,6 +80,7 @@ export const load: PageServerLoad = async ({ params, setHeaders }) => {
 			excerpt: tip.excerpt,
 			readingTime: tip.readingTime
 		},
+		faq: extractFaq(tip.rawContent),
 		relatedPosts
 	};
 	cache.set(params.slug, { data, timestamp: Date.now() });
