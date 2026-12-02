@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { page } from '$app/stores';
 	import type { PageData } from './$types';
 	import TimeFirstBoard from '$lib/components/TimeFirstBoard.svelte';
@@ -15,11 +14,6 @@
 	// 코트 링크 섹션·JSON-LD ItemList·keywords 메타에 이미 들어 있어 색인에는 영향이 없다.
 	const pageDescription = `수원·화성·용인 등 수도권 공공 테니스장 ${data.courts.length}개의 예약 가능 시간을 실시간으로 확인하세요.`;
 
-	// 하단 광고는 데스크톱에서만 (모바일 광고 밀도 조정)
-	let isMobile = false;
-	onMount(() => {
-		isMobile = window.innerWidth < 640;
-	});
 </script>
 
 <svelte:head>
@@ -164,16 +158,6 @@
 		<ContentGatewayMulti tips={data.tips} />
 
 		<CourtIndex courts={data.courts} />
-
-		<!-- 3. FOOTER BANNER (데스크톱만, Lazy Load) -->
-		{#if !isMobile}
-			<AdSenseBanner
-				adSlot={AD_SLOTS.home.footer}
-				variant="display"
-				lazyLoad={true}
-				minHeight="90px"
-			/>
-		{/if}
 	</main>
 </div>
 

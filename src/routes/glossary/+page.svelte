@@ -216,7 +216,7 @@
 			{#if i === 9 && filteredTerms.length > 12}
 				<AdSenseBanner adSlot={AD_SLOTS.glossary.inList} variant="in-article" lazyLoad={true} minHeight="50px" />
 			{:else if i === 29 && filteredTerms.length > 32}
-				<AdSenseBanner adSlot={AD_SLOTS.glossary.inListLower} variant="multiplex" lazyLoad={true} minHeight="50px" />
+				<AdSenseBanner adSlot={AD_SLOTS.glossary.inListLower} variant="in-feed" lazyLoad={true} minHeight="50px" />
 			{/if}
 		{/each}
 

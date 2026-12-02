@@ -11,21 +11,24 @@
  * `3494662801`(contentDetail.bottom / courtDetail.afterInfo)은 의도적으로 공유한다.
  * 서로 **다른 페이지**라 노출 손실이 없고, 페이지별 성과 분리는 유보한 결정이다.
  * glossary·faq·region도 같은 이유로 기존 슬롯을 재사용한다. 성과를 분리하려면 콘솔에서 새 단위를 만들어 교체한다.
+ *
+ * 멀티플렉스 단위 `4696063838`은 2026-11 요청 274회 중 노출 20회(채움률 7%)라 쓰지 않는다 —
+ * 콘텐츠 목록·용어집은 인피드 `4807744477`(채움률 78%)로 바꿨다. 홈 푸터 `6200376560`은 요청 17회·수익 0이라 제거.
  */
 export const AD_SLOTS = {
 	home: {
 		top: '7433907812',
 		topMobile: '6093626167',
 		mid: '4807744477',
-		listBottom: '1693741374',
-		footer: '6200376560'
+		listBottom: '1693741374'
 	},
 	contentList: {
 		inArticle: '2783820551',
-		inFeed: '4696063838'
+		inFeed: '4807744477'
 	},
 	contentDetail: {
 		top: '2783820551',
+		mid: '7433907812',
 		bottom: '3494662801'
 	},
 	courtDetail: {
@@ -34,7 +37,7 @@ export const AD_SLOTS = {
 	},
 	glossary: {
 		inList: '2783820551',
-		inListLower: '4696063838'
+		inListLower: '4807744477'
 	},
 	faq: {
 		afterList: '3494662801'

@@ -214,7 +214,7 @@
 					{#if chunkIndex < tipChunks.length - 1 && chunkIndex < 2}
 						<AdSenseBanner
 							adSlot={AD_SLOTS.contentList.inFeed}
-							variant="multiplex"
+							variant="in-feed"
 							lazyLoad={true}
 							minHeight="50px"
 						/>
