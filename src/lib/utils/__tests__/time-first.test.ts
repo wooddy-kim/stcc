@@ -8,6 +8,8 @@ import {
 	keepOrResetHour,
 	faceCount,
 	regionShortName,
+	provinceOf,
+	regionChipName,
 	openSlots,
 	freeHours,
 	availabilityAt,
@@ -117,6 +119,17 @@ describe('regionShortName', () => {
 		['수원', '수원']
 	])('%s → %s', (a, b) => {
 		expect(regionShortName(a)).toBe(b);
+	});
+});
+
+describe('provinceOf · regionChipName', () => {
+	it.each([
+		['서울 강남구', '서울', '강남'],
+		['경기 광주시', '경기', '광주'],
+		['용인시', '경기', '용인']
+	])('%s → %s / %s', (name, province, chip) => {
+		expect(provinceOf(name)).toBe(province);
+		expect(regionChipName(name)).toBe(chip);
 	});
 });
 

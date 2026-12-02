@@ -88,9 +88,21 @@ export function faceCount(availableCourts: string | null): number | null {
 	return n > 0 ? n : null;
 }
 
-/** "용인시" → "용인" */
+/** "용인시" → "용인", "서울 강남구" → "서울 강남" */
 export function regionShortName(name: string): string {
 	return name.length > 2 ? name.replace(/[시군구]$/, '') : name;
+}
+
+export type Province = '서울' | '경기';
+
+/** 지역명 앞의 "서울 " 접두어로 가른다. 나머지(인천 등이 생기기 전까지)는 경기. */
+export function provinceOf(name: string): Province {
+	return name.startsWith('서울') ? '서울' : '경기';
+}
+
+/** 도 탭 아래 칩에서는 도 이름이 중복이라 뗀다: "서울 강남구" → "강남", "경기 광주시" → "광주" */
+export function regionChipName(name: string): string {
+	return regionShortName(name.replace(/^(서울|경기) /, ''));
 }
 
 export interface Slot {

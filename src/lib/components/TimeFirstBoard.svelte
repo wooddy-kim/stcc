@@ -21,6 +21,9 @@
 		kstNow,
 		openSlots,
 		regionShortName,
+		provinceOf,
+		regionChipName,
+		type Province,
 		type TableRow,
 		type KstNow,
 		type Slot
@@ -53,8 +56,11 @@
 	/** 기상청 단기예보가 닿는 날까지만 날씨 버튼을 보인다 */
 	const WEATHER_DAYS = 2;
 
-	let region =
-		regions.find((r) => r.code.toLowerCase() === initialRegion?.toLowerCase())?.code ?? 'all';
+	const PROVINCES: Province[] = ['서울', '경기'];
+	const initial = regions.find((r) => r.code.toLowerCase() === initialRegion?.toLowerCase());
+	/** 1단: 전체/서울/경기. 2단: 그 도 안의 시·구 ('all'이면 도 전체) */
+	let province: Province | 'all' = initial ? provinceOf(initial.name) : 'all';
+	let region = initial?.code ?? 'all';
 	let now: KstNow | null = null;
 	let date = '';
 	let hour: number = CHIP_HOURS[0];
@@ -66,8 +72,20 @@
 
 	$: regionNames = new Map(regions.map((r) => [r.code, regionShortName(r.name)]));
 	$: inService = courts.filter((c) => c.regionCode && regionNames.has(c.regionCode));
+	$: provinceOfCode = new Map(regions.map((r) => [r.code, provinceOf(r.name)]));
+	$: provinceCourts =
+		province === 'all'
+			? inService
+			: inService.filter((c) => provinceOfCode.get(c.regionCode as string) === province);
+	$: provinceRegions =
+		province === 'all' ? [] : regions.filter((r) => provinceOf(r.name) === province);
 	$: visibleCourts =
-		region === 'all' ? inService : inService.filter((c) => c.regionCode === region);
+		region === 'all' ? provinceCourts : provinceCourts.filter((c) => c.regionCode === region);
+
+	function pickProvince(p: Province | 'all') {
+		province = p;
+		region = 'all';
+	}
 	$: slots = now ? openSlots(rows, date, now) : [];
 	$: reported = new Set(rows.map((r) => r.courtId).filter((id): id is number => id != null));
 	$: table = buildTable(
@@ -194,20 +212,21 @@
 			<button
 				type="button"
 				class="region-tab"
-				aria-pressed={region === 'all'}
-				on:click={() => (region = 'all')}
+				aria-pressed={province === 'all'}
+				on:click={() => pickProvince('all')}
 			>
 				전체<span class="tab-count">{inService.length}</span>
 			</button>
-			{#each regions as r (r.code)}
+			{#each PROVINCES as p (p)}
 				<button
 					type="button"
 					class="region-tab"
-					aria-pressed={region === r.code}
-					on:click={() => (region = r.code)}
+					aria-pressed={province === p}
+					on:click={() => pickProvince(p)}
 				>
-					{regionShortName(r.name)}<span class="tab-count"
-						>{inService.filter((c) => c.regionCode === r.code).length}</span
+					{p}<span class="tab-count"
+						>{inService.filter((c) => provinceOfCode.get(c.regionCode as string) === p)
+							.length}</span
 					>
 				</button>
 			{/each}
@@ -217,6 +236,30 @@
 				</button>
 			{/if}
 		</div>
+		{#if province !== 'all'}
+			<div class="region-tabs sub" role="group" aria-label="{province} 시·구">
+				<button
+					type="button"
+					class="region-tab"
+					aria-pressed={region === 'all'}
+					on:click={() => (region = 'all')}
+				>
+					{province} 전체
+				</button>
+				{#each provinceRegions as r (r.code)}
+					<button
+						type="button"
+						class="region-tab"
+						aria-pressed={region === r.code}
+						on:click={() => (region = r.code)}
+					>
+						{regionChipName(r.name)}<span class="tab-count"
+							>{inService.filter((c) => c.regionCode === r.code).length}</span
+						>
+					</button>
+				{/each}
+			</div>
+		{/if}
 
 		<div class="date-strip" role="group" aria-label="날짜">
 			{#each days as d (d)}
@@ -421,6 +464,12 @@
 		gap: var(--space-2);
 		overflow-x: auto;
 		scrollbar-width: none;
+	}
+
+	.region-tabs.sub .region-tab {
+		min-height: 36px;
+		padding: 0 var(--space-3);
+		font-weight: var(--font-medium);
 	}
 
 	.region-tabs::-webkit-scrollbar {
