@@ -23,7 +23,7 @@ export const config = {
 
 const YONGIN_URL =
 	'https://publicsports.yongin.go.kr/publicsports/sports/selectRegistTimeByChosenDateFcltyRceptResveApply.do';
-const HWASEONG_URL = 'https://yeyak.hscity.go.kr/stadium/stadiumReserveUseList.do';
+const HWASEONG_URL = 'https://yeyak.hscity.go.kr/stadium/stadiumReserveStatusList.do';
 
 async function timed(url: string, body: string): Promise<number | string> {
 	const started = Date.now();

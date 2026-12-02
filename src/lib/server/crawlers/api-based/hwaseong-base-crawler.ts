@@ -5,6 +5,12 @@ import { sortCourtNumbers } from '../court-mappings';
 import { db } from '../../db/client.js';
 import { courtApiMappings } from '../../db/schema.js';
 import { and, eq } from 'drizzle-orm';
+import {
+	getHwaseongSession,
+	invalidateHwaseongSession,
+	isLoginRequired,
+	HwaseongLoginRequiredError
+} from './hwaseong-session';
 
 /**
  * 화성시 API 기반 크롤러 추상 클래스
@@ -114,6 +120,8 @@ export abstract class HwaseongBaseCrawler extends ApiBaseCrawler {
 				const isTimeout =
 					error instanceof Error &&
 					(error.name === 'AbortError' || error.message.includes('aborted'));
+				// 계정 문제는 재시도해도 안 풀리고, 반복 로그인은 계정 잠금 위험만 키운다
+				if (error instanceof HwaseongLoginRequiredError) throw error;
 				const isLastAttempt = attempt === maxRetries;
 
 				if (isLastAttempt) {
@@ -141,21 +149,33 @@ export abstract class HwaseongBaseCrawler extends ApiBaseCrawler {
 		month: number,
 		signal: AbortSignal
 	): Promise<RawReservation[]> {
-		const response = await fetch(this.config.apiUrl, {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/x-www-form-urlencoded'
-			},
-			body: `stadiumIdx=${stadiumIdx}&searchYear=${year}&searchMonth=${String(month).padStart(2, '0')}`,
-			signal
-		});
+		// 예약현황은 회원 전용 — 만료된 세션이면 한 번 재로그인해서 다시 묻는다
+		for (let attempt = 0; attempt < 2; attempt++) {
+			const cookie = await getHwaseongSession();
+			const response = await fetch(this.config.apiUrl, {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/x-www-form-urlencoded',
+					'X-Requested-With': 'XMLHttpRequest',
+					Cookie: cookie
+				},
+				body: `stadiumIdx=${stadiumIdx}&searchYear=${year}&searchMonth=${String(month).padStart(2, '0')}`,
+				signal
+			});
 
-		if (!response.ok) {
-			throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+			if (!response.ok) {
+				throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+			}
+
+			// 거절 응답은 Content-Type이 text/plain이라 json()이 아니라 text로 받아 파싱한다
+			const data: unknown = JSON.parse(await response.text());
+			if (isLoginRequired(data)) {
+				await invalidateHwaseongSession(cookie);
+				continue;
+			}
+			return this.parseApiResponse(data as HwaseongApiResponse, stadiumIdx);
 		}
-
-		const data: HwaseongApiResponse = await response.json();
-		return this.parseApiResponse(data, stadiumIdx);
+		throw new HwaseongLoginRequiredError('재로그인 후에도 예약현황이 로그인 필요로 거절됐다');
 	}
 
 	/**
@@ -180,7 +200,8 @@ export abstract class HwaseongBaseCrawler extends ApiBaseCrawler {
 				courtName: this.config.displayName,
 				courtNumber: '',
 				courtId: stadiumIdx,
-				date: item.sorDate,
+				// 개편 후 페이지 JS가 '2026-12-1' 형태로 비교한다 — 0 없는 날짜가 와도 DB 형식으로 맞춘다
+				date: item.sorDate.replace(/-(\d)(?=-|$)/g, '-0$1'),
 				startTime: item.stadiumBeginHm,
 				endTime: item.stadiumEndHm,
 				status: isReserved ? 'reserved' : 'available'

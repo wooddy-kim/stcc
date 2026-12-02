@@ -72,7 +72,7 @@ export const HWASEONG_FACILITIES: Record<string, HwaseongFacilityConfig> = {
 			195: '2',
 			196: '3'
 		},
-		apiUrl: 'https://yeyak.hscity.go.kr/stadium/stadiumReserveUseList.do',
+		apiUrl: 'https://yeyak.hscity.go.kr/stadium/stadiumReserveStatusList.do',
 		monthsToFetch: 2
 	},
 
@@ -90,7 +90,7 @@ export const HWASEONG_FACILITIES: Record<string, HwaseongFacilityConfig> = {
 			237: '7',
 			238: '8'
 		},
-		apiUrl: 'https://yeyak.hscity.go.kr/stadium/stadiumReserveUseList.do',
+		apiUrl: 'https://yeyak.hscity.go.kr/stadium/stadiumReserveStatusList.do',
 		monthsToFetch: 2
 	},
 
@@ -102,7 +102,7 @@ export const HWASEONG_FACILITIES: Record<string, HwaseongFacilityConfig> = {
 			212: '1',
 			243: '2'
 		},
-		apiUrl: 'https://yeyak.hscity.go.kr/stadium/stadiumReserveUseList.do',
+		apiUrl: 'https://yeyak.hscity.go.kr/stadium/stadiumReserveStatusList.do',
 		monthsToFetch: 2
 	},
 
@@ -115,7 +115,7 @@ export const HWASEONG_FACILITIES: Record<string, HwaseongFacilityConfig> = {
 			208: '2',
 			242: '3'
 		},
-		apiUrl: 'https://yeyak.hscity.go.kr/stadium/stadiumReserveUseList.do',
+		apiUrl: 'https://yeyak.hscity.go.kr/stadium/stadiumReserveStatusList.do',
 		monthsToFetch: 2
 	},
 
@@ -126,7 +126,7 @@ export const HWASEONG_FACILITIES: Record<string, HwaseongFacilityConfig> = {
 		courtMappings: {
 			213: '8'
 		},
-		apiUrl: 'https://yeyak.hscity.go.kr/stadium/stadiumReserveUseList.do',
+		apiUrl: 'https://yeyak.hscity.go.kr/stadium/stadiumReserveStatusList.do',
 		monthsToFetch: 2
 	}
 } as const;

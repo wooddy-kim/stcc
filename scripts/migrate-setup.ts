@@ -14,7 +14,7 @@ import { eq } from 'drizzle-orm';
 
 const YONGIN_API_URL =
 	'https://publicsports.yongin.go.kr/publicsports/sports/selectRegistTimeByChosenDateFcltyRceptResveApply.do';
-const HWASEONG_API_URL = 'https://yeyak.hscity.go.kr/stadium/stadiumReserveUseList.do';
+const HWASEONG_API_URL = 'https://yeyak.hscity.go.kr/stadium/stadiumReserveStatusList.do';
 
 async function upsertRegion(
 	code: string,
