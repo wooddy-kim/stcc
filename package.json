@@ -22,7 +22,8 @@
 		"db:studio": "drizzle-kit studio",
 		"migrate": "tsx scripts/migrate-setup.ts",
 		"seed:tips": "tsx scripts/seed-tips.ts",
-		"produce-content": "tsx scripts/produce-content.ts"
+		"produce-content": "tsx scripts/produce-content.ts",
+		"indexnow": "tsx scripts/indexnow.ts"
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-auto": "^3.0.0",

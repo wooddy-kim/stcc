@@ -7,6 +7,7 @@ import { marked } from 'marked';
 import { sanitizeRenderedHtml } from '../src/lib/server/markdown.js';
 import fs from 'fs';
 import path from 'path';
+import { submitIndexNow } from './indexnow';
 
 const CATEGORIES = [
 	'serving',
@@ -243,6 +244,7 @@ async function main() {
 			console.log(`  YouTube: https://www.youtube.com/watch?v=${videoId}`);
 		}
 		console.log(`  View at: /content/${slug}`);
+		await submitIndexNow([`https://courtnow.info/content/${slug}`]);
 		fs.unlinkSync(filePath);
 		process.exit(0);
 	} catch (err) {
