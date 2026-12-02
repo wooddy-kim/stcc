@@ -43,6 +43,7 @@ export interface FmcsTimeSlot {
 	end_time: string; // "08:00"
 	use_yn: string; // N=예약가능, Y=예약완료, E=마감
 	rent_no: number; // 0이면 예약 건 없음
+	status?: string; // 성동만 내려줌. '예약불가'면 use_yn=N이어도 예약할 수 없다
 }
 
 /**

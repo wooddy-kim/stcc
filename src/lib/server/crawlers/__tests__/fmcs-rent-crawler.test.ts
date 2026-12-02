@@ -27,4 +27,16 @@ describe('parseFmcsSlots', () => {
 	it('예약 창 밖(Y + rent_no=0)은 건너뛴다', () => {
 		expect(parseFmcsSlots([slot('Y', 0)], '군포', 61)).toEqual([]);
 	});
+
+	it("status='예약불가'면 use_yn=N이어도 건너뛴다 (성동)", () => {
+		const result = parseFmcsSlots(
+			[
+				{ ...slot('N', 0), status: '예약불가' },
+				{ ...slot('N', 0), status: '예약가능' }
+			],
+			'성동',
+			1
+		);
+		expect(result.map((r) => r.status)).toEqual(['available']);
+	});
 });

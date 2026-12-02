@@ -40,6 +40,7 @@ export abstract class FmcsRentBaseCrawler extends HwaseongBaseCrawler {
 /**
  * use_yn: N=예약가능, Y=예약완료, E=마감.
  * 예약 창 밖의 날은 Y + rent_no=0으로 내려오므로 건너뛴다 (실제 예약은 rent_no > 0).
+ * 성동은 N이어도 status='예약불가'인 슬롯이 있어 창 밖과 같이 건너뛴다.
  */
 export function parseFmcsSlots(
 	slots: FmcsTimeSlot[],
@@ -51,6 +52,7 @@ export function parseFmcsSlots(
 		if (!slot.date || !slot.start_time || !slot.end_time) continue;
 		const available = slot.use_yn === 'N';
 		if (!available && slot.use_yn === 'Y' && !slot.rent_no) continue;
+		if (slot.status === '예약불가') continue;
 
 		reservations.push({
 			courtName,
