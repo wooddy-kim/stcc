@@ -25,11 +25,12 @@ export type CrawlerType =
 	| 'NAMYANGJU_API'
 	| 'ANSAN_API';
 
-// TODO: 강남구(FMCS_API) 크롤러 미구현 — 추후 개발 예정.
-// regions/courts/court_api_mappings에는 이미 등록되어 있으나(GNCC05, GNCC06)
-// 아래 switch에 case가 없어 default(PLAYWRIGHT) 분기로 떨어지고,
-// PLAYWRIGHT_CRAWLER_REGISTRY 조회 실패 경고만 남긴 채 건너뛴다. 데이터는 수집되지 않는다.
-// 구현 시: ApiBaseCrawler 상속 크롤러 작성 → CrawlerType에 타입 추가 → switch case 추가.
+/**
+ * GitHub 러너(해외 IP)에서는 접속이 안 되는 지역(regions.code). 이 지역은 Vercel icn1에서
+ * `/api/cron/crawl-api?scope=domestic`으로 따로 돌고, GitHub 수집(`--skip-domestic`)에서는 뺀다.
+ * 안산은 HTTP 404, 관악·경기 광주는 접속 타임아웃 58~59회 연속(2026-12-02~03).
+ */
+export const DOMESTIC_IP_REGIONS = new Set(['ANSAN', 'GWANAK', 'GWANGJU']);
 
 // Playwright 크롤러 레지스트리
 // 새 Playwright 크롤러 추가 시 여기만 수정
@@ -66,7 +67,11 @@ function groupBy<T>(arr: T[], keyFn: (item: T) => string): Record<string, T[]> {
 /**
  * DB에서 활성화된 regions/courts를 읽어 크롤러 인스턴스 배열을 반환
  */
-export async function buildCrawlersFromDb(filterTypes?: CrawlerType[]): Promise<BaseCrawler[]> {
+/** domesticOnly: true면 DOMESTIC_IP_REGIONS만, false면 그 지역을 빼고, 없으면 전부 */
+export async function buildCrawlersFromDb(
+	filterTypes?: CrawlerType[],
+	domesticOnly?: boolean
+): Promise<BaseCrawler[]> {
 	const activeRegions = await db.select().from(regions);
 	const activeCourts = await db.select().from(courts).where(eq(courts.isActive, true));
 
@@ -79,6 +84,8 @@ export async function buildCrawlersFromDb(filterTypes?: CrawlerType[]): Promise<
 
 		const crawlerType = region.crawlerType ?? 'PLAYWRIGHT';
 		if (filterTypes && !filterTypes.includes(crawlerType as CrawlerType)) continue;
+		if (domesticOnly !== undefined && DOMESTIC_IP_REGIONS.has(region.code) !== domesticOnly)
+			continue;
 
 		switch (crawlerType) {
 			case 'YONGIN_API': {
@@ -132,7 +139,6 @@ export async function buildCrawlersFromDb(filterTypes?: CrawlerType[]): Promise<
 
 			case 'PLAYWRIGHT':
 			default: {
-				// 미구현 crawlerType(FMCS_API)도 여기로 떨어진다 — 파일 상단 TODO 참고
 				// facilityKey로 등록된 Playwright 크롤러 조회 (중복 방지)
 				for (const court of regionCourts) {
 					const key = court.facilityKey;

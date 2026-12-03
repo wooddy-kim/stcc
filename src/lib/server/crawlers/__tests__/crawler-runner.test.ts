@@ -65,7 +65,7 @@ describe('runCrawl', () => {
 	it('types 옵션을 팩토리에 그대로 전달', async () => {
 		buildCrawlersFromDb.mockResolvedValue([]);
 		await runCrawl({ types: ['YONGIN_API'] });
-		expect(buildCrawlersFromDb).toHaveBeenCalledWith(['YONGIN_API']);
+		expect(buildCrawlersFromDb).toHaveBeenCalledWith(['YONGIN_API'], undefined);
 	});
 
 	it('빨리 끝난 크롤러는 느린 크롤러를 기다리지 않고 즉시 저장된다', async () => {

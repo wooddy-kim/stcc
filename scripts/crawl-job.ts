@@ -14,8 +14,13 @@ async function main() {
 	const startTime = Date.now();
 	const { runCrawl } = await import('../src/lib/server/crawlers/crawler-runner.js');
 	// 인자로 crawlerType을 주면 그것만 돈다 (예: `npm run crawl -- HWASEONG_API YONGIN_API`)
-	const types = process.argv.slice(2) as CrawlerType[];
-	const summary = await runCrawl(types.length ? { types } : {});
+	// --skip-domestic: 해외 IP로 접속이 안 되는 지역을 뺀다 (GitHub 러너용, Vercel이 따로 돈다)
+	const args = process.argv.slice(2);
+	const types = args.filter((a) => !a.startsWith('--')) as CrawlerType[];
+	const summary = await runCrawl({
+		...(types.length ? { types } : {}),
+		...(args.includes('--skip-domestic') ? { domesticOnly: false } : {})
+	});
 
 	const totalDuration = ((Date.now() - startTime) / 1000).toFixed(1);
 	console.log('\n=== 크롤링 작업 완료 ===');

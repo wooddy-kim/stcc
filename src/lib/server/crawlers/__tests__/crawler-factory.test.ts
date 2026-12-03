@@ -128,3 +128,16 @@ describe('buildCrawlersFromDb filterTypes', () => {
 		expect(crawlers.length).toBe(1);
 	});
 });
+
+describe('buildCrawlersFromDb domesticOnly', () => {
+	it('true면 국내 IP 지역(안산)만', async () => {
+		const crawlers = await buildCrawlersFromDb(undefined, true);
+		expect(crawlers.map((c) => c.getCrawlerName())).toEqual(['ANSAN-87Crawler']);
+	});
+
+	it('false면 국내 IP 지역을 뺀다', async () => {
+		const crawlers = await buildCrawlersFromDb(undefined, false);
+		expect(crawlers.length).toBe(4);
+		expect(crawlers.map((c) => c.getCrawlerName())).not.toContain('ANSAN-87Crawler');
+	});
+});

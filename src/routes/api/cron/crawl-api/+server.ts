@@ -22,6 +22,20 @@ const DEFAULT_YONGIN_GROUPS = 2;
 export const GET: RequestHandler = async ({ request, url }) => {
 	assertAuthorized(request);
 
+	// ?scope=domestic: 해외 IP(GitHub 러너)로는 접속이 안 되는 지역만 돈다.
+	// GitHub 워크플로가 매 회차 끝에 부른다. 요청이 수십 건이라 Vercel 사용량이 작다.
+	if (url.searchParams.get('scope') === 'domestic') {
+		const domestic = runCrawl({ domesticOnly: true }).catch((err) => {
+			console.error('[cron/crawl-api] 국내 IP 지역 크롤링 실패:', err);
+		});
+		if (process.env.VERCEL) waitUntil(domestic);
+		else await domestic;
+		return json(
+			{ accepted: true, target: 'domestic', startedAt: new Date().toISOString() },
+			{ status: 202 }
+		);
+	}
+
 	const groups = Math.max(Number(url.searchParams.get('groups') ?? DEFAULT_YONGIN_GROUPS), 1);
 	const rawIndex = Number(url.searchParams.get('group'));
 	const yonginGroup =

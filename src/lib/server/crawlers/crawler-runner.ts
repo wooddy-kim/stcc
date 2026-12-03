@@ -19,6 +19,8 @@ export interface RunCrawlOptions {
 	 * 같은 시설이 늘 같은 그룹에 남아야 한 시설이 계속 굶는 일이 없다.
 	 */
 	group?: { index: number; total: number };
+	/** 해외 IP로 접속이 안 되는 지역만(true) 또는 그 지역을 빼고(false). crawler-factory의 DOMESTIC_IP_REGIONS 참고 */
+	domesticOnly?: boolean;
 }
 
 export interface CrawlSummary {
@@ -42,7 +44,7 @@ function selectGroup<T>(
 }
 
 export async function runCrawl(opts: RunCrawlOptions = {}): Promise<CrawlSummary> {
-	const built = await buildCrawlersFromDb(opts.types);
+	const built = await buildCrawlersFromDb(opts.types, opts.domesticOnly);
 	const crawlers = opts.group ? selectGroup(built, (c) => c.getCrawlerName(), opts.group) : built;
 
 	if (crawlers.length === 0) {
