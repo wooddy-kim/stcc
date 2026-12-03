@@ -39,8 +39,11 @@ jobs:
 
       # 안산·관악·경기 광주는 해외 IP로 접속이 안 돼 Vercel(icn1)에서 돈다 (crawler-factory DOMESTIC_IP_REGIONS).
       # 위 단계가 실패해도 부른다. 202를 받으면 끝이고 수집 결과는 crawl_logs에 남는다.
+      # 주력 구장이 아니라 Vercel 사용량을 아끼려고 매시 첫 회차(:07, KST 09:02 포함)에만 부른다.
       - name: Trigger domestic-IP crawl on Vercel
         if: always()
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: curl -fsS -m 30 -H "Authorization: Bearer $CRON_SECRET" "https://courtnow.info/api/cron/crawl-api?scope=domestic"
+        run: |
+          if [ "$(date -u +%-M)" -ge 15 ]; then echo "이번 회차는 건너뜀 (매시 :00~:14에만 실행)"; exit 0; fi
+          curl -fsS -m 30 -H "Authorization: Bearer $CRON_SECRET" "https://courtnow.info/api/cron/crawl-api?scope=domestic"
